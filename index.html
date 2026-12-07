@@ -4,6 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PIXEL RENDER v1.1 // Live HTML & Retro UI Playground</title>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff9f1c">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+  }
+</script>
   
   <!-- Google Fonts: Pixel & Monospace -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
