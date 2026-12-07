@@ -1,17 +1,17 @@
 {
   "name": "Pixel Render Studio",
   "short_name": "Pixel Render",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/pixel-render-8bit/",
+  "scope": "/pixel-render-8bit/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#090910",
   "theme_color": "#ff9f1c",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23090910'/%3E%3Crect x='6' y='6' width='52' height='52' rx='8' fill='none' stroke='%2358ff7a' stroke-width='4'/%3E%3Crect x='16' y='16' width='32' height='32' fill='%23ff9f1c'/%3E%3Crect x='24' y='24' width='16' height='16' fill='%23090910'/%3E%3C/svg%3E",
+      "src": "https://flaticon.com",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
