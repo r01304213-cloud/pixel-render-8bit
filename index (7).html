@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PIXEL RENDER v1.1 // Live HTML & Retro UI Playground</title>
+  
+  <!-- Google Fonts: Pixel & Monospace -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+
+  <style>
+    /* =========================================
+       DESIGN SYSTEM & VISUAL TOKENS
+       ========================================= */
+    :root {
+      --bg-main: #0f0e17;
+      --bg-surface: #1a1829;
+      --bg-editor: #12111d;
+      --text-main: #fffffe;
+      --text-muted: #a7a9be;
+      --primary: #ff8906;       /* Retro Amber */
+      --secondary: #e53170;     /* Neon Pink */
+      --accent: #2cb67d;        /* Terminal Green */
+      --border: #3a3756;
+      --shadow-color: #ff8906;
+      --pixel-shadow: 4px 4px 0px var(--shadow-color);
+      --pixel-shadow-sm: 2px 2px 0px var(--shadow-color);
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+      --font-retro: 'VT323', monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-main: #f4f4f0;
+      --bg-surface: #ffffff;
+      --bg-editor: #eaeae5;
+      --text-main: #0f0e17;
+      --text-muted: #525060;
+      --primary: #d94e07;       /* Deep Retro Orange */
+      --secondary: #b82352;     /* Retro Crimson */
+      --accent: #19804e;        /* Forest Green */
+      --border: #0f0e17;
+      --shadow-color: #0f0e17;
+      --pixel-shadow: 4px 4px 0px var(--shadow-color);
+      --pixel-shadow-sm: 2px 2px 0px var(--shadow-color);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color 0.15s steps(2), color 0.15s steps(2);
+    }
+
+    /* Subtle CRT scanline overlay */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.08) 50%
+      );
+      background-size: 100% 4px;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* =========================================
+       RETRO PIXEL UI COMPONENTS
+       ========================================= */
+    .pixel-btn {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      padding: 10px 14px;
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      border: 2px solid var(--border);
+      box-shadow: var(--pixel-shadow-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-transform: uppercase;
+      user-select: none;
+      transition: transform 0.05s, box-shadow 0.05s;
+    }
+
+    .pixel-btn:hover {
+      background-color: var(--primary);
+      color: #ffffff;
+      border-color: var(--text-main);
+    }
+
+    .pixel-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px transparent;
+    }
+
+    .pixel-btn.accent {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-color: var(--text-main);
+    }
+
+    .pixel-btn.secondary {
+      background-color: var(--secondary);
+      color: #ffffff;
+      border-color: var(--text-main);
+    }
+
+    /* =========================================
+       TOP HEADER BAR
+       ========================================= */
+    header {
+      background-color: var(--bg-surface);
+      border-bottom: 3px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--primary);
+      border: 2px solid var(--text-main);
+      display: grid;
+      place-items: center;
+      box-shadow: 2px 2px 0px var(--secondary);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      letter-spacing: 1px;
+      color: var(--primary);
+      text-shadow: 2px 2px 0px rgba(0,0,0,0.4);
+    }
+
+    .brand-badge {
+      font-family: var(--font-retro);
+      font-size: 16px;
+      background: var(--accent);
+      color: #fff;
+      padding: 1px 6px;
+      border: 1px solid var(--text-main);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =========================================
+       RETRO UI COMPONENT VAULT BAR
+       ========================================= */
+    .component-bar {
+      background-color: var(--bg-editor);
+      border-bottom: 2px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      white-space: nowrap;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .component-bar-label {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: var(--secondary);
+    }
+
+    .chip-btn {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 6px 12px;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px dashed var(--primary);
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: var(--primary);
+      color: #fff;
+      border-style: solid;
+    }
+
+    /* =========================================
+       MAIN SPLIT WORKSPACE
+       ========================================= */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .panel-editor {
+      border-right: 3px solid var(--border);
+    }
+
+    .panel-header {
+      background-color: var(--bg-surface);
+      border-bottom: 2px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .window-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border: 1px solid var(--text-main);
+    }
+    .dot.red { background: #e53170; }
+    .dot.yellow { background: #ff8906; }
+    .dot.green { background: #2cb67d; }
+
+    .panel-title {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .viewport-controls {
+      display: flex;
+      gap: 4px;
+    }
+
+    .vp-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 4px 8px;
+      background: var(--bg-main);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .vp-btn.active, .vp-btn:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--text-main);
+    }
+
+    /* Code Editor Area with Line Numbers */
+    .editor-wrapper {
+      flex: 1;
+      display: flex;
+      background-color: var(--bg-editor);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .line-numbers {
+      width: 44px;
+      padding: 14px 8px;
+      background-color: rgba(0, 0, 0, 0.15);
+      border-right: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      line-height: 1.5;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    textarea#code-input {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      color: var(--text-main);
+      border: none;
+      outline: none;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      line-height: 1.5;
+      resize: none;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    /* Live Render Area */
+    .preview-wrapper {
+      flex: 1;
+      background-color: #232136;
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 16px 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      overflow: auto;
+    }
+
+    iframe#preview-frame {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border: 3px solid var(--border);
+      box-shadow: var(--pixel-shadow);
+      transition: width 0.2s ease;
+    }
+
+    /* =========================================
+       FOOTER STATUS BAR
+       ========================================= */
+    footer {
+      background-color: var(--bg-surface);
+      border-top: 2px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .status-live {
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    /* =========================================
+       TOAST NOTIFICATION
+       ========================================= */
+    #toast {
+      position: fixed;
+      bottom: 48px;
+      right: 20px;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 3px solid var(--primary);
+      box-shadow: var(--pixel-shadow);
+      padding: 12px 18px;
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      transform: translateY(180%);
+      transition: transform 0.15s steps(3);
+      z-index: 1000;
+    }
+
+    #toast.show {
+      transform: translateY(0);
+    }
+
+    /* =========================================
+       RESPONSIVE MOBILE & TABLET (< 768px)
+       ========================================= */
+    @media (max-width: 768px) {
+      body {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+      }
+      header {
+        padding: 12px;
+      }
+      .header-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .pixel-btn {
+        font-size: 9px;
+        padding: 12px 8px; /* Touch-friendly target size */
+        min-height: 42px;
+      }
+      main {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .panel-editor {
+        border-right: none;
+        border-bottom: 4px solid var(--border);
+        height: 48vh;
+        min-height: 300px;
+      }
+      .panel-preview {
+        height: 52vh;
+        min-height: 340px;
+      }
+      .brand-title {
+        font-size: 12px;
+      }
+      .viewport-controls {
+        display: none; /* Hide desktop width toggles on small screens */
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="#ffffff">
+          <path d="M2 2h12v9H2V2zm2 2v5h8V4H4zm2 8h4v2H6v-2z"/>
+        </svg>
+      </div>
+      <div>
+        <span class="brand-title">PIXEL RENDER</span>
+        <span class="brand-badge">v1.1</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="pixel-btn accent" id="btn-run" title="Render Manual (Ctrl + Enter)">
+        ▶ RUN
+      </button>
+      <button class="pixel-btn" id="btn-preset" title="Ganti Template Bawaan">
+        🎲 PRESET
+      </button>
+      <button class="pixel-btn" id="btn-copy" title="Salin Semua Kode">
+        📋 SALIN
+      </button>
+      <button class="pixel-btn" id="btn-download" title="Unduh sebagai file .html">
+        💾 UNDUH
+      </button>
+      <button class="pixel-btn" id="btn-sfx" aria-label="Nyalakan atau matikan efek suara 8-bit">
+        🔊 SFX: ON
+      </button>
+      <button class="pixel-btn secondary" id="btn-theme" aria-label="Ganti Tema Terang atau Gelap">
+        ☀️ LIGHT
+      </button>
+    </div>
+  </header>
+
+  <!-- RETRO UI SNIPPET VAULT -->
+  <div class="component-bar" role="region" aria-label="Sisipkan Komponen Retro UI">
+    <span class="component-bar-label">+ PIXEL UI:</span>
+    <button class="chip-btn" data-snippet="button">[Tombol 8-Bit]</button>
+    <button class="chip-btn" data-snippet="card">[Kartu Dialog RPG]</button>
+    <button class="chip-btn" data-snippet="progress">[HP Bar]</button>
+    <button class="chip-btn" data-snippet="badge">[Lencana Retro]</button>
+    <button class="chip-btn" id="btn-clear" style="border-color: var(--secondary); color: var(--secondary);">[🗑️ Kosongkan]</button>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main>
+    <!-- LEFT PANEL: CODE EDITOR -->
+    <section class="panel panel-editor" aria-label="Editor Kode HTML">
+      <div class="panel-header">
+        <div class="window-dots">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span class="panel-title">SOURCE_CODE.HTML</span>
+        </div>
+        <span id="char-count" style="font-size: 12px; color: var(--text-muted);">0 baris</span>
+      </div>
+      <div class="editor-wrapper">
+        <div class="line-numbers" id="line-numbers" aria-hidden="true">1</div>
+        <textarea id="code-input" spellcheck="false" aria-label="Tulis kode HTML, CSS, dan JavaScript di sini"></textarea>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: LIVE RENDER VIEWPORT -->
+    <section class="panel panel-preview" aria-label="Hasil Render Langsung">
+      <div class="panel-header">
+        <div class="window-dots">
+          <span class="dot green"></span>
+          <span class="panel-title">LIVE_OUTPUT.EXE</span>
+        </div>
+        <div class="viewport-controls">
+          <button class="vp-btn" data-width="375px">📱 375px</button>
+          <button class="vp-btn" data-width="768px">📟 768px</button>
+          <button class="vp-btn active" data-width="100%">🖥️ FULL</button>
+        </div>
+      </div>
+      <div class="preview-wrapper">
+        <iframe id="preview-frame" title="Pratinjau Hasil Kode" sandbox="allow-scripts allow-modals"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER STATUS BAR -->
+  <footer>
+    <div>
+      <span class="status-live">● AUTO-RENDER AKTIF</span> | <strong>Ctrl + Enter</strong> untuk render manual
+    </div>
+    <div>
+      Auto-save browser // <strong>PIXEL RENDER STUDIO</strong>
+    </div>
+  </footer>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" role="status" aria-live="polite">NOTIFIKASI</div>
+
+  <script>
+    // =========================================
+    // 8-BIT RETRO SOUND SYNTHESIZER (WEB AUDIO API)
+    // =========================================
+    let sfxEnabled = true;
+    let audioCtx = null;
+
+    function playRetroSound(type = 'click') {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'click') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } else if (type === 'coin') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(987.77, now);
+          osc.frequency.setValueAtTime(1318.51, now + 0.07);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'powerup') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(330, now);
+          osc.frequency.setValueAtTime(440, now + 0.06);
+          osc.frequency.setValueAtTime(660, now + 0.12);
+          osc.frequency.setValueAtTime(880, now + 0.18);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'clear') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(400, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.18);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+      } catch (e) {}
+    }
+
+    // =========================================
+    // DEFAULT RETRO STARTER TEMPLATES
+    // =========================================
+    const PRESETS = [
+      `<!DOCTYPE html>
+<html>
+<head>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background: #1a1829;
+      color: #fffffe;
+      font-family: 'VT323', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .retro-window {
+      background: #232136;
+      border: 4px solid #ff8906;
+      box-shadow: 8px 8px 0px #e53170;
+      max-width: 420px;
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+    }
+    h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 16px;
+      color: #ff8906;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+    p {
+      font-size: 22px;
+      color: #a7a9be;
+      margin-bottom: 24px;
+    }
+    .hp-bar {
+      background: #0f0e17;
+      border: 2px solid #fff;
+      height: 20px;
+      margin-bottom: 24px;
+      padding: 2px;
+    }
+    .hp-fill {
+      background: #2cb67d;
+      height: 100%;
+      width: 85%;
+      transition: width 0.3s;
+    }
+    button {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 12px;
+      background: #ff8906;
+      color: #fff;
+      border: 3px solid #fff;
+      padding: 12px 20px;
+      cursor: pointer;
+      box-shadow: 4px 4px 0px #000;
+    }
+    button:active {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="retro-window">
+    <h1>PLAYER 1 READY!</h1>
+    <p>Ubah kode di panel editor dan lihat hasilnya langsung di layar ini.</p>
+    <div class="hp-bar"><div class="hp-fill" id="hp"></div></div>
+    <button onclick="boostHP()">⚡ ISI ENERGI</button>
+  </div>
+
+  <script>
+    let hp = 85;
+    function boostHP() {
+      hp = hp >= 100 ? 40 : hp + 15;
+      document.getElementById('hp').style.width = hp + '%';
+    }
+  <\/script>
+</body>
+</html>`,
+      `<!DOCTYPE html>
+<html>
+<head>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background: #f4f4f0;
+      color: #0f0e17;
+      font-family: 'Press Start 2P', monospace;
+      display: grid;
+      place-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .login-box {
+      background: #fff;
+      border: 4px solid #0f0e17;
+      box-shadow: 8px 8px 0px #0f0e17;
+      padding: 28px;
+      width: 300px;
+    }
+    h2 { font-size: 14px; margin-bottom: 20px; color: #d94e07; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      margin-bottom: 14px;
+      border: 3px solid #0f0e17;
+      font-family: monospace;
+      font-size: 14px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #19804e;
+      color: #fff;
+      border: 3px solid #0f0e17;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-box">
+    <h2>SYSTEM LOGIN</h2>
+    <input type="text" placeholder="USERNAME..." value="PIXEL_DEV">
+    <input type="password" placeholder="PASSWORD..." value="123456">
+    <button onclick="alert('AKSES DITERIMA!')">MASUK >></button>
+  </div>
+</body>
+</html>`
+    ];
+
+    const SNIPPETS = {
+      button: `\n<button style="font-family:monospace; font-weight:bold; padding:10px 16px; background:#ff8906; color:#fff; border:3px solid #000; box-shadow:4px 4px 0 #000; cursor:pointer;">KLIK AKU</button>\n`,
+      card: `\n<div style="border:3px solid #000; background:#fff; color:#000; padding:16px; box-shadow:6px 6px 0 #e53170; font-family:monospace; max-width:300px; margin:10px 0;">\n  <strong>[NPC DIALOG]</strong><br>\n  Selamat datang di dunia Pixel UI!\n</div>\n`,
+      progress: `\n<div style="border:2px solid #000; background:#222; width:240px; height:18px; padding:2px; margin:10px 0;">\n  <div style="background:#2cb67d; width:75%; height:100%;"></div>\n</div>\n`,
+      badge: `\n<span style="background:#e53170; color:#fff; font-family:monospace; font-size:12px; padding:4px 8px; border:2px solid #000;">LVL 99</span>\n`
+    };
+
+    // =========================================
+    // DOM ELEMENTS & STATE
+    // =========================================
+    const codeInput = document.getElementById('code-input');
+    const previewFrame = document.getElementById('preview-frame');
+    const lineNumbers = document.getElementById('line-numbers');
+    const charCount = document.getElementById('char-count');
+    const toastEl = document.getElementById('toast');
+    const btnTheme = document.getElementById('btn-theme');
+    const btnSfx = document.getElementById('btn-sfx');
+
+    let currentPresetIndex = 0;
+    let renderTimeout;
+
+    // =========================================
+    // CORE FUNCTIONS
+    // =========================================
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function updateLineNumbers() {
+      const lines = codeInput.value.split('\n').length;
+      lineNumbers.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
+      charCount.textContent = `${lines} baris | ${codeInput.value.length} kar`;
+    }
+
+    function renderCode() {
+      const source = codeInput.value;
+      previewFrame.srcdoc = source;
+      localStorage.setItem('pixel_render_saved_code', source);
+    }
+
+    // Initialize Editor Content
+    const savedCode = localStorage.getItem('pixel_render_saved_code');
+    codeInput.value = savedCode ? savedCode : PRESETS[0];
+    updateLineNumbers();
+    renderCode();
+
+    // Real-time typing with slight debounce
+    codeInput.addEventListener('input', () => {
+      updateLineNumbers();
+      clearTimeout(renderTimeout);
+      renderTimeout = setTimeout(renderCode, 250);
+    });
+
+    // Sync scroll between textarea and line numbers
+    codeInput.addEventListener('scroll', () => {
+      lineNumbers.scrollTop = codeInput.scrollTop;
+    });
+
+    // Support Tab key & Ctrl+Enter
+    codeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = codeInput.selectionStart;
+        const end = codeInput.selectionEnd;
+        codeInput.value = codeInput.value.substring(0, start) + '  ' + codeInput.value.substring(end);
+        codeInput.selectionStart = codeInput.selectionEnd = start + 2;
+        updateLineNumbers();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        playRetroSound('powerup');
+        renderCode();
+        showToast('⚡ RENDER MANUAL SELESAI!');
+      }
+    });
+
+    // =========================================
+    // TOOLBAR ACTIONS
+    // =========================================
+    document.getElementById('btn-run').addEventListener('click', () => {
+      playRetroSound('powerup');
+      renderCode();
+      showToast('▶ KODE DIRENDER!');
+    });
+
+    document.getElementById('btn-preset').addEventListener('click', () => {
+      playRetroSound('coin');
+      currentPresetIndex = (currentPresetIndex + 1) % PRESETS.length;
+      codeInput.value = PRESETS[currentPresetIndex];
+      updateLineNumbers();
+      renderCode();
+      showToast(`🎲 TEMPLATE #${currentPresetIndex + 1} DIMUAT!`);
+    });
+
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      playRetroSound('coin');
+      try {
+        await navigator.clipboard.writeText(codeInput.value);
+        showToast('📋 KODE DISALIN KE CLIPBOARD!');
+      } catch {
+        codeInput.select();
+        document.execCommand('copy');
+        showToast('📋 KODE DISALIN!');
+      }
+    });
+
+    document.getElementById('btn-download').addEventListener('click', () => {
+      playRetroSound('powerup');
+      const blob = new Blob([codeInput.value], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pixel-project.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('💾 FILE PIXEL-PROJECT.HTML DIUNDUH!');
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      playRetroSound('clear');
+      codeInput.value = '<!-- Mulai tulis kode HTML kamu di sini -->\n';
+      updateLineNumbers();
+      renderCode();
+      showToast('🗑️ EDITOR DIKOSONGKAN');
+    });
+
+    // SFX Toggle Button
+    btnSfx.addEventListener('click', () => {
+      sfxEnabled = !sfxEnabled;
+      btnSfx.textContent = sfxEnabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+      if (sfxEnabled) playRetroSound('coin');
+      showToast(sfxEnabled ? '🔊 SUARA 8-BIT AKTIF' : '🔇 SUARA DIMATIKAN');
+    });
+
+    // Insert Retro UI Snippets at Cursor
+    document.querySelectorAll('[data-snippet]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playRetroSound('coin');
+        const key = btn.getAttribute('data-snippet');
+        const snippet = SNIPPETS[key];
+        const pos = codeInput.selectionStart;
+        codeInput.value = codeInput.value.slice(0, pos) + snippet + codeInput.value.slice(pos);
+        updateLineNumbers();
+        renderCode();
+        showToast(`✨ KOMPONEN [${key.toUpperCase()}] DISISIPKAN!`);
+      });
+    });
+
+    // Viewport Size Switcher
+    document.querySelectorAll('.vp-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        playRetroSound('click');
+        document.querySelectorAll('.vp-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        previewFrame.style.width = btn.getAttribute('data-width');
+      });
+    });
+
+    // Dark / Light Theme Toggle
+    const savedTheme = localStorage.getItem('pixel_render_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    btnTheme.textContent = savedTheme === 'dark' ? '☀️ LIGHT' : '🌙 DARK';
+
+    btnTheme.addEventListener('click', () => {
+      playRetroSound('click');
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('pixel_render_theme', next);
+      btnTheme.textContent = next === 'dark' ? '☀️ LIGHT' : '🌙 DARK';
+      showToast(next === 'dark' ? '🌙 MODE GELAP AKTIF' : '☀️ MODE TERANG AKTIF');
+    });
+  </script>
+</body>
+</html>
